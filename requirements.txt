@@ -1,0 +1,20 @@
+# Core dependencies
+AutoRAG>=0.3.0
+pandas>=2.0.0
+PyYAML>=6.0
+pydantic>=2.0.0
+
+# API server
+quart>=0.19.0
+nest-asyncio>=1.5.0
+
+# Web interfaces
+gradio>=4.0.0
+streamlit>=1.28.0
+click>=8.0.0
+
+# Remote tunneling (optional)
+pyngrok>=7.0.0
+
+# Testing
+pytest>=7.0.0

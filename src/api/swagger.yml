@@ -1,0 +1,163 @@
+openapi: 3.0.0
+info:
+  title: AutoRAG Pipeline API
+  description: REST API for querying an optimized AutoRAG pipeline.
+  version: 1.0.0
+paths:
+  /v1/run:
+    post:
+      summary: Run a query through the full pipeline
+      description: >
+        Executes the complete RAG pipeline (query expansion, retrieval,
+        reranking, prompt making, generation) and returns the generated
+        answer along with retrieved passages.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query:
+                  type: string
+                  description: The natural language question.
+                result_column:
+                  type: string
+                  description: Which output column to return.
+                  default: generated_texts
+              required:
+                - query
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    description: Generated answer text.
+                  retrieved_passage:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RetrievedPassage'
+        '400':
+          description: Invalid request body
+
+  /v1/retrieve:
+    post:
+      summary: Retrieve passages without generation
+      description: >
+        Runs only the retrieval portion of the pipeline (skipping prompt
+        making and generation), returning matched passages.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query:
+                  type: string
+                  description: The query string.
+              required:
+                - query
+      responses:
+        '200':
+          description: Successful retrieval
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  passages:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RetrievedPassage'
+        '400':
+          description: Missing query parameter
+
+  /v1/stream:
+    post:
+      summary: Stream generated text with retrieved passages
+      description: >
+        Streams the response: retrieved passages are sent first, then
+        generated text is streamed incrementally as it is produced.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                query:
+                  type: string
+                  description: The query string.
+                result_column:
+                  type: string
+                  default: generated_texts
+              required:
+                - query
+      responses:
+        '200':
+          description: Streaming response
+          content:
+            text/event-stream:
+              schema:
+                $ref: '#/components/schemas/StreamResponse'
+
+  /version:
+    get:
+      summary: Get API version
+      responses:
+        '200':
+          description: Version information
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version:
+                    type: string
+
+components:
+  schemas:
+    RetrievedPassage:
+      type: object
+      properties:
+        content:
+          type: string
+        doc_id:
+          type: string
+        score:
+          type: number
+          format: float
+        filepath:
+          type: string
+          nullable: true
+        file_page:
+          type: integer
+          nullable: true
+        start_idx:
+          type: integer
+          nullable: true
+        end_idx:
+          type: integer
+          nullable: true
+
+    StreamResponse:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [generated_text, retrieved_passage]
+        generated_text:
+          type: string
+          nullable: true
+        retrieved_passage:
+          $ref: '#/components/schemas/RetrievedPassage'
+          nullable: true
+        passage_index:
+          type: integer
+          nullable: true
